@@ -27,6 +27,10 @@ def post_query(payload):
     password = os.getenv("OXYLABS_PASSWORD")
 
     response = requests.post(OXYLABS_BASE_URL, auth=(username, password), json=payload)
+    if not response.ok:
+        print(f"ERROR: {response.status_code}")
+        print(f"Payload: {payload}")
+        print(f"Response: {response.text}")
     response.raise_for_status()
     response_json = response.json()
 
@@ -59,10 +63,12 @@ def scrape_product_details(asin, geo_location, domain):
     payload = {
         "source": "amazon_product",
         "query": asin,
-        "geo_location": geo_location,
-        "domain": domain,
         "parse": True
     }
+    if domain:
+        payload["domain"] = domain
+    if geo_location:
+        payload["geo_location"] = geo_location
     raw = post_query(payload)
     content = extract_content(raw)
     normalized = normalize_product(content)
@@ -94,7 +100,7 @@ def extract_search_results(content):
                 items.extend(results["organic"])
             if "paid" in results:
                 items.extend(results["paid"])
-    elif "products" in content and isinstance(content["products", list]):
+    elif "products" in content and isinstance(content["products"], list):
         items.extend(content["products"])
 
     return items
@@ -131,11 +137,13 @@ def search_competitors(query_title, domain, categories, pages=1, geo_location=""
                 "source": "amazon_search",
                 "query": search_title,
                 "parse": True,
-                "domain": domain,
                 "page": page,
-                "sort_by": sort_by,
-                "geo_location": geo_location
+                "sort_by": sort_by
             }
+            if domain:
+                payload["domain"] = domain
+            if geo_location:
+                payload["geo_location"] = geo_location
 
             if categories and categories[0]:
                 payload["refinements"] = {"category": categories[0]}

@@ -1,7 +1,16 @@
 import streamlit as st
+import re
 from src.services import scrape_and_store_product, fetch_and_store_competitors
 from src.db import Database
 from src.llm import analyze_competitors
+
+
+def extract_asin(text):
+    text = text.strip()
+    match = re.search(r'(?:/dp/|/product/|/asin/|/)([A-Z0-9]{10})(?:[/?]|$)', text, re.IGNORECASE)
+    if match:
+        return match.group(1).upper()
+    return text.upper()
 
 
 def render_header():
@@ -13,9 +22,9 @@ def render_inputs():
     asin = st.text_input("ASIN", placeholder="e.g., B0CX23VSAS")
     geo = st.text_input("Zip/Postal Code", placeholder="e.g., 83980")
     domain = st.selectbox("Domain", [
-        "com", "ca", "co.uk", "de", "fr", "it", "ae"
+        "com", "in", "ca", "co.uk", "de", "fr", "it", "ae"
     ])
-    return asin.strip(), geo.strip(), domain
+    return extract_asin(asin), geo.strip(), domain
 
 
 def render_product_card(product):
